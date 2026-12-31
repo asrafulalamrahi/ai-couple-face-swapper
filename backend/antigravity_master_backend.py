@@ -12,6 +12,7 @@ Features:
 - Static web studio serving at '/' and Swagger UI at '/docs'
 """
 
+import io
 import os
 import shutil
 import uuid
@@ -547,18 +548,19 @@ async def get_output_media(filename: str):
     Serves output images. Checks local disk cache first; if missing (e.g. after Render restart),
     securely streams the image directly from private Google Drive storage.
     """
-    file_path = OUTPUT_DIR / filename
+    safe_filename = Path(filename).name
+    file_path = OUTPUT_DIR / safe_filename
     if file_path.exists():
         return FileResponse(str(file_path), media_type="image/jpeg")
 
     # Search in database or Google Drive
-    rec = get_image_by_filename(filename)
+    rec = get_image_by_filename(safe_filename)
     drive_id = rec.get("drive_file_id") if rec else None
 
     if not drive_id and drive_storage.is_configured():
         files = drive_storage.list_files_in_folder("Generated-Images")
         for f in files:
-            if f.get("name") == filename:
+            if f.get("name") == safe_filename:
                 drive_id = f.get("id")
                 break
 
@@ -569,11 +571,11 @@ async def get_output_media(filename: str):
                 media_type="image/jpeg",
                 headers={
                     "Cache-Control": "public, max-age=86400",
-                    "Content-Disposition": f'inline; filename="{filename}"',
+                    "Content-Disposition": f'inline; filename="{safe_filename}"',
                 },
             )
         except Exception as e:
-            logger.error(f"Error streaming {filename} from Google Drive: {e}")
+            logger.error(f"Error streaming {safe_filename} from Google Drive: {e}")
 
     raise HTTPException(status_code=404, detail="Image not found")
 
@@ -599,20 +601,26 @@ async def execute_couple_swap(
     logger.info(f"[{job_id}] Processing couple face swap request for user '{user_id}'...")
 
     # File validation (supports mobile camera outputs and common phone formats)
-    ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".jfif", ".bmp", ".avif"}
-    for f_obj in (husband_face, wife_face, target_couple):
-        ext = Path(f_obj.filename).suffix.lower()
+    ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".jfif", ".bmp", ".avif", ".heic", ".heif"}
+    safe_names = []
+    for idx, f_obj in enumerate((husband_face, wife_face, target_couple)):
+        raw_name = Path(f_obj.filename or f"upload_{idx}.jpg").name
+        ext = Path(raw_name).suffix.lower()
+        if not ext and (f_obj.content_type or "").startswith("image/"):
+            raw_name = f"{raw_name}.jpg"
+            ext = ".jpg"
         if ext not in ALLOWED_EXTENSIONS:
             raise HTTPException(
                 status_code=400,
-                detail=f"Unsupported format '{ext}' in {f_obj.filename}. Allowed formats: JPG, JPEG, PNG, WEBP, BMP, AVIF.",
+                detail=f"Unsupported format '{ext}' in {raw_name}. Allowed formats: JPG, JPEG, PNG, WEBP, BMP, AVIF.",
             )
+        safe_names.append(raw_name)
 
     try:
         # 1. Save uploads
-        h_filename = f"{job_id}_husband_{husband_face.filename}"
-        w_filename = f"{job_id}_wife_{wife_face.filename}"
-        t_filename = f"{job_id}_target_{target_couple.filename}"
+        h_filename = f"{job_id}_husband_{safe_names[0]}"
+        w_filename = f"{job_id}_wife_{safe_names[1]}"
+        t_filename = f"{job_id}_target_{safe_names[2]}"
 
         h_path = UPLOAD_DIR / h_filename
         w_path = UPLOAD_DIR / w_filename
@@ -703,7 +711,7 @@ async def execute_couple_swap(
                 from PIL import Image
 
                 genai.configure(api_key=gemini_api_key.strip())
-                model = genai.GenerativeModel("gemini-1.5-pro")
+                model = genai.GenerativeModel("gemini-2.5-flash")
 
                 res_pil = Image.fromarray(cv2.cvtColor(result_img, cv2.COLOR_BGR2RGB))
                 tgt_pil = Image.fromarray(cv2.cvtColor(target_img, cv2.COLOR_BGR2RGB))
@@ -916,7 +924,7 @@ async def refine_swap(
             import google.generativeai as genai
             from PIL import Image
             genai.configure(api_key=gemini_api_key.strip())
-            model = genai.GenerativeModel("gemini-1.5-pro")
+            model = genai.GenerativeModel("gemini-2.5-flash")
             pil_img = Image.fromarray(cv2.cvtColor(refined_img, cv2.COLOR_BGR2RGB))
             resp = model.generate_content([
                 f"Analyze this couple photo after applying the user prompt: '{custom_prompt}'. "
@@ -952,22 +960,23 @@ async def refine_swap(
 @app.api_route("/api/antigravity/download/{filename}", methods=["GET", "HEAD"])
 async def download_output(filename: str):
     """Download output image, with persistent Google Drive streaming fallback."""
-    file_path = OUTPUT_DIR / filename
+    safe_filename = Path(filename).name
+    file_path = OUTPUT_DIR / safe_filename
     if file_path.exists():
         return FileResponse(
             str(file_path),
             media_type="image/jpeg",
-            filename=filename,
-            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+            filename=safe_filename,
+            headers={"Content-Disposition": f'attachment; filename="{safe_filename}"'},
         )
 
     # Fallback to Google Drive
-    rec = get_image_by_filename(filename)
+    rec = get_image_by_filename(safe_filename)
     drive_id = rec.get("drive_file_id") if rec else None
     if not drive_id and drive_storage.is_configured():
         files = drive_storage.list_files_in_folder("Generated-Images")
         for f in files:
-            if f.get("name") == filename:
+            if f.get("name") == safe_filename:
                 drive_id = f.get("id")
                 break
 
@@ -975,7 +984,7 @@ async def download_output(filename: str):
         return StreamingResponse(
             drive_storage.stream_file_content(drive_id),
             media_type="image/jpeg",
-            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+            headers={"Content-Disposition": f'attachment; filename="{safe_filename}"'},
         )
 
     raise HTTPException(status_code=404, detail="File not found")
@@ -1041,8 +1050,9 @@ async def gallery():
 @app.delete("/api/antigravity/delete/{identifier}")
 async def delete_image_endpoint(identifier: str):
     """Deletes an image from local storage, Google Drive, and database."""
+    safe_identifier = Path(identifier).name
     # 1. Local delete
-    local_path = OUTPUT_DIR / identifier
+    local_path = OUTPUT_DIR / safe_identifier
     if local_path.exists():
         try:
             local_path.unlink()
@@ -1050,8 +1060,8 @@ async def delete_image_endpoint(identifier: str):
             logger.warning(f"Local file delete error: {e}")
 
     # 2. Google Drive delete
-    rec = get_image_by_filename(identifier) or get_image_by_drive_id(identifier)
-    drive_id = rec.get("drive_file_id") if rec else identifier
+    rec = get_image_by_filename(safe_identifier) or get_image_by_drive_id(safe_identifier)
+    drive_id = rec.get("drive_file_id") if rec else safe_identifier
 
     if drive_storage.is_configured() and drive_id:
         try:
@@ -1060,8 +1070,8 @@ async def delete_image_endpoint(identifier: str):
             logger.warning(f"Google Drive delete error: {e}")
 
     # 3. Mark deleted in database
-    mark_image_deleted(identifier)
-    return {"status": "success", "message": f"Image {identifier} successfully deleted."}
+    mark_image_deleted(safe_identifier)
+    return {"status": "success", "message": f"Image {safe_identifier} successfully deleted."}
 
 
 if __name__ == "__main__":

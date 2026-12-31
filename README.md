@@ -80,7 +80,18 @@ npm run dev
 ```
 The Vite dev server proxies API calls (`/api`, `/outputs`) to the backend running on port 8000.
 
-### 3. Deploying to Render with Persistent Google Drive Storage
+### 3. Deploying to Netlify (Zero-Server, Ready Out of the Box)
+
+This repository includes root [`netlify.toml`](./netlify.toml) and SPA routing (`frontend/public/_redirects`) for instant deployment on Netlify:
+
+- **Base directory**: `frontend`
+- **Build command**: `npm run build`
+- **Publish directory**: `dist`
+- **Node version**: `22`
+- **How it works on Netlify**: The studio runs a full browser-native AI pipeline powered by **MediaPipe FaceLandmarker (478 facial landmarks)** with self-hosted WASM assets, **masked CIELAB Reinhard skin tone harmonization**, **HSV lighting alignment**, **natural-language prompt stylization**, **iterative refinement**, optional **Gemini Vision analysis**, and an **IndexedDB Studio Gallery** — requiring **no external backend server**.
+- *(Optional)* To connect a separately hosted Render FastAPI backend, set the Netlify environment variable `VITE_API_BASE_URL` to your Render service URL (e.g. `https://your-service.onrender.com`).
+
+### 4. Deploying the Python Backend to Render (Optional)
 
 This repository includes native Render configuration files (`render.yaml` and `.python-version`):
 
@@ -95,7 +106,7 @@ This repository includes native Render configuration files (`render.yaml` and `.
   - `GOOGLE_DRIVE_CLIENT_SECRET`: Your Google OAuth 2.0 Client Secret
   - `GOOGLE_DRIVE_REFRESH_TOKEN`: Your OAuth 2.0 Refresh Token with Drive access
   - `GOOGLE_DRIVE_FOLDER_ID`: The folder ID of your root Google Drive folder (e.g., `AI-Couple-Face-Swapper`)
-  - `GEMINI_API_KEY`: *(Optional)* For Gemini Pro Vision multimodal quality assessment
+  - `GEMINI_API_KEY`: *(Optional)* For Gemini Vision multimodal quality assessment
 
 ---
 

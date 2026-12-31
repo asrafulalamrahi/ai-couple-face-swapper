@@ -1,6 +1,7 @@
-import { useRef, useState, useCallback } from 'react'
-import { Upload, User, Heart, Image, X, Check } from 'lucide-react'
-import type { UploadState } from '../App'
+import { useRef, useState, useCallback, useEffect } from 'react'
+import { Upload, User, Heart, Image, X, Check, Camera, Loader2 } from 'lucide-react'
+import { isSupportedImageFile, optimizeUploadedImage } from '../engine/imageUtils'
+import type { UploadState } from '../types'
 
 interface UploadPanelProps {
   uploads: UploadState
@@ -11,6 +12,7 @@ interface DropzoneConfig {
   key: keyof UploadState
   label: string
   sublabel: string
+  captureMode: 'user' | 'environment'
   icon: React.ReactNode
   accentFrom: string
   accentTo: string
@@ -20,7 +22,8 @@ const dropzones: DropzoneConfig[] = [
   {
     key: 'husband',
     label: "Husband's Face",
-    sublabel: 'Source face photo — will be mapped to the male subject',
+    sublabel: 'Source face photo — mapped to the male subject',
+    captureMode: 'user',
     icon: <User className="w-8 h-8" />,
     accentFrom: '#6366f1',
     accentTo: '#8b5cf6',
@@ -28,7 +31,8 @@ const dropzones: DropzoneConfig[] = [
   {
     key: 'wife',
     label: "Wife's Face",
-    sublabel: 'Source face photo — will be mapped to the female subject',
+    sublabel: 'Source face photo — mapped to the female subject',
+    captureMode: 'user',
     icon: <Heart className="w-8 h-8" />,
     accentFrom: '#ec4899',
     accentTo: '#f43f5e',
@@ -36,39 +40,13 @@ const dropzones: DropzoneConfig[] = [
   {
     key: 'target',
     label: 'Target Couple',
-    sublabel: 'Reference image — pose, clothing, and background preserved',
+    sublabel: 'Reference photo — pose, clothes & scene preserved',
+    captureMode: 'environment',
     icon: <Image className="w-8 h-8" />,
     accentFrom: '#06b6d4',
     accentTo: '#22d3ee',
   },
 ]
-
-function readImagePreview(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    let reader: FileReader
-    try {
-      reader = new FileReader()
-    } catch (error) {
-      reject(error)
-      return
-    }
-
-    reader.onload = () => {
-      if (typeof reader.result === 'string' && reader.result.startsWith('data:image/')) {
-        resolve(reader.result)
-      } else {
-        reject(new Error('The selected file could not be previewed as an image.'))
-      }
-    }
-    reader.onerror = () => reject(new Error('Could not read this image. Please try another file.'))
-    reader.onabort = () => reject(new Error('Reading the image was interrupted. Please try again.'))
-    try {
-      reader.readAsDataURL(file)
-    } catch {
-      reject(new Error('Could not open this image. Please try another file.'))
-    }
-  })
-}
 
 function DropzoneCard({
   config,
@@ -81,33 +59,49 @@ function DropzoneCard({
   onFile: (f: File) => void
   onClear: () => void
 }) {
-  const inputRef = useRef<HTMLInputElement>(null)
+  const galleryInputRef = useRef<HTMLInputElement>(null)
+  const cameraInputRef = useRef<HTMLInputElement>(null)
   const readId = useRef(0)
   const [dragActive, setDragActive] = useState(false)
   const [preview, setPreview] = useState<string | null>(null)
+  const [optimizing, setOptimizing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Clear local preview whenever parent resets upload state
+  useEffect(() => {
+    if (!file) {
+      setPreview(null)
+      setError(null)
+    }
+  }, [file])
 
   const handleFile = useCallback(
     async (selectedFile: File) => {
-      // Some mobile file providers omit the MIME type; accept image extensions in that case.
-      const hasImageType = selectedFile.type.startsWith('image/')
-      const hasImageExtension = /\.(avif|bmp|gif|heic|heif|jpe?g|png|tiff?|webp)$/i.test(selectedFile.name)
-      if (!hasImageType && !hasImageExtension) {
-        setError('Please choose an image file (such as JPG, PNG, or WebP).')
+      if (!isSupportedImageFile(selectedFile)) {
+        setError('Please choose an image file (JPG, PNG, WebP, or AVIF).')
         return
       }
 
       const currentRead = ++readId.current
       setError(null)
+      setOptimizing(true)
+
       try {
-        const dataUrl = await readImagePreview(selectedFile)
-        // Ignore an older read if the user selected or dropped another photo meanwhile.
+        const optimized = await optimizeUploadedImage(selectedFile, 1400, 0.92)
         if (currentRead !== readId.current) return
-        setPreview(dataUrl)
-        onFile(selectedFile)
+        setPreview(optimized.previewUrl)
+        onFile(optimized.file)
       } catch (readError) {
         if (currentRead !== readId.current) return
-        setError(readError instanceof Error ? readError.message : 'Could not read this image. Please try another file.')
+        setError(
+          readError instanceof Error
+            ? readError.message
+            : 'Could not read this image. Please try another file.'
+        )
+      } finally {
+        if (currentRead === readId.current) {
+          setOptimizing(false)
+        }
       }
     },
     [onFile]
@@ -126,7 +120,6 @@ function DropzoneCard({
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const selectedFile = e.currentTarget.files?.[0]
-      // Reset so choosing the same photo again still fires `change` on desktop and mobile.
       e.currentTarget.value = ''
       if (selectedFile) void handleFile(selectedFile)
     },
@@ -140,19 +133,33 @@ function DropzoneCard({
       onClear()
       setPreview(null)
       setError(null)
-      if (inputRef.current) inputRef.current.value = ''
+      setOptimizing(false)
+      if (galleryInputRef.current) galleryInputRef.current.value = ''
+      if (cameraInputRef.current) cameraInputRef.current.value = ''
     },
     [onClear]
   )
 
+  const openGallery = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    galleryInputRef.current?.click()
+  }
+
+  const openCamera = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    cameraInputRef.current?.click()
+  }
+
   return (
     <div
-      className={`dropzone relative ${dragActive ? 'active' : ''} ${file ? 'has-file' : ''}`}
-      onClick={() => inputRef.current?.click()}
+      className={`dropzone relative flex flex-col justify-center ${dragActive ? 'active' : ''} ${file ? 'has-file' : ''}`}
+      onClick={() => {
+        if (!file && !optimizing) galleryInputRef.current?.click()
+      }}
       onKeyDown={(e) => {
         if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault()
-          inputRef.current?.click()
+          galleryInputRef.current?.click()
         }
       }}
       role="button"
@@ -164,61 +171,96 @@ function DropzoneCard({
       }}
       onDragLeave={() => setDragActive(false)}
       onDrop={handleDrop}
-      style={{ minHeight: '240px' }}
+      style={{ minHeight: '280px' }}
     >
       <input
-        ref={inputRef}
+        ref={galleryInputRef}
         type="file"
         accept="image/*"
         className="hidden"
-        aria-label={`Select ${config.label} image`}
+        aria-label={`Select ${config.label} from gallery`}
+        onChange={handleChange}
+      />
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture={config.captureMode}
+        className="hidden"
+        aria-label={`Capture ${config.label} with camera`}
         onChange={handleChange}
       />
 
-      {preview && file ? (
-        <div className="relative w-full h-full min-h-[200px]">
+      {optimizing ? (
+        <div className="flex flex-col items-center justify-center gap-3 py-8 relative z-10">
+          <Loader2 className="w-9 h-9 text-[var(--color-uv-glow)] animate-spin" />
+          <p className="text-xs font-medium text-[var(--color-mist)]">
+            Optimizing & calibrating photo...
+          </p>
+        </div>
+      ) : preview && file ? (
+        <div className="relative w-full h-full min-h-[230px]">
           <img
             src={preview}
             alt={config.label}
             className="preview-image absolute inset-0 w-full h-full"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent rounded-[calc(var(--radius-xl)-4px)] flex flex-col justify-end p-4">
+          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/45 rounded-[calc(var(--radius-xl)-4px)] flex flex-col justify-between p-3.5">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Check className="w-4 h-4 text-[var(--color-success)]" />
-                <span className="text-sm font-medium text-white truncate max-w-[150px]">
-                  {file.name}
-                </span>
+              <div
+                className="px-3 py-1 rounded-full text-xs font-semibold text-white backdrop-blur-md flex items-center gap-1.5"
+                style={{
+                  background: `linear-gradient(135deg, ${config.accentFrom}cc, ${config.accentTo}cc)`,
+                }}
+              >
+                <Check className="w-3.5 h-3.5" />
+                {config.label}
               </div>
               <button
                 type="button"
                 onClick={handleClear}
-                className="w-7 h-7 rounded-full bg-white/15 hover:bg-red-500/60 flex items-center justify-center transition-colors backdrop-blur-sm"
-                title="Remove"
+                className="w-7 h-7 rounded-full bg-black/60 hover:bg-red-500/80 flex items-center justify-center transition-colors backdrop-blur-sm border border-white/15"
+                title="Remove photo"
                 aria-label={`Remove ${config.label} image`}
               >
                 <X className="w-3.5 h-3.5 text-white" />
               </button>
             </div>
-            <p className="text-xs text-white/60 mt-1">
-              {(file.size / 1024).toFixed(0)} KB
-            </p>
-          </div>
-          <div
-            className="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-semibold text-white backdrop-blur-md"
-            style={{
-              background: `linear-gradient(135deg, ${config.accentFrom}cc, ${config.accentTo}cc)`,
-            }}
-          >
-            {config.label}
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs text-white/85 bg-black/50 backdrop-blur-sm px-2.5 py-1 rounded-lg">
+                <span className="truncate max-w-[140px]">{file.name}</span>
+                <span className="text-white/60 font-mono text-[11px]">
+                  {(file.size / 1024).toFixed(0)} KB
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={openGallery}
+                  className="flex-1 py-1.5 px-2.5 rounded-lg bg-white/15 hover:bg-white/25 backdrop-blur-sm text-xs font-medium text-white flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Image className="w-3.5 h-3.5" />
+                  Replace
+                </button>
+                <button
+                  type="button"
+                  onClick={openCamera}
+                  className="flex-1 py-1.5 px-2.5 rounded-lg bg-indigo-500/60 hover:bg-indigo-500/80 backdrop-blur-sm text-xs font-medium text-white flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                  Retake
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-4 py-6 relative z-10">
+        <div className="flex flex-col items-center gap-4 py-4 relative z-10">
           <div
             className="w-16 h-16 rounded-2xl flex items-center justify-center"
             style={{
-              background: `linear-gradient(135deg, ${config.accentFrom}20, ${config.accentTo}20)`,
+              background: `linear-gradient(135deg, ${config.accentFrom}25, ${config.accentTo}25)`,
               color: config.accentFrom,
             }}
           >
@@ -231,15 +273,32 @@ function DropzoneCard({
             >
               {config.label}
             </p>
-            <p className="text-xs text-[var(--color-ghost)] mt-1 max-w-[200px] mx-auto">
+            <p className="text-xs text-[var(--color-ghost)] mt-1 max-w-[210px] mx-auto">
               {config.sublabel}
             </p>
           </div>
-          <div className="flex flex-col items-center gap-2">
-            <div className="flex items-center gap-2 text-xs text-[var(--color-ghost)]">
+          <div className="flex items-center gap-2 w-full max-w-[230px]">
+            <button
+              type="button"
+              onClick={openGallery}
+              className="flex-1 py-2 px-3 rounded-xl bg-white/8 hover:bg-white/15 border border-white/10 text-xs font-semibold text-white flex items-center justify-center gap-1.5 transition-colors"
+            >
               <Upload className="w-3.5 h-3.5" />
-              <span>Drop image or tap to browse</span>
-            </div>
+              Gallery
+            </button>
+            <button
+              type="button"
+              onClick={openCamera}
+              className="flex-1 py-2 px-3 rounded-xl bg-[rgba(99,102,241,0.2)] hover:bg-[rgba(99,102,241,0.35)] border border-[rgba(99,102,241,0.35)] text-xs font-semibold text-white flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <Camera className="w-3.5 h-3.5" />
+              Camera
+            </button>
+          </div>
+          <div className="flex flex-col items-center gap-1.5">
+            <span className="text-[11px] text-[var(--color-ghost)] opacity-75">
+              or drag & drop a photo here
+            </span>
             {error && (
               <p className="max-w-[240px] text-center text-xs text-red-300" role="alert">
                 {error}
@@ -255,12 +314,8 @@ function DropzoneCard({
 export default function UploadPanel({ uploads, setUploads }: UploadPanelProps) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-      {dropzones.map((config, idx) => (
-        <div
-          key={config.key}
-          className="animate-fade-in-up"
-          style={{ animationDelay: `${idx * 0.1}s`, opacity: 0 }}
-        >
+      {dropzones.map((config) => (
+        <div key={config.key} className="animate-fade-in-up">
           <DropzoneCard
             config={config}
             file={uploads[config.key]}
