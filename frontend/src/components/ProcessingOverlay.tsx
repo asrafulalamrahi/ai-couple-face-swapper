@@ -1,30 +1,36 @@
-export default function ProcessingOverlay({ progress }: { progress: number }) {
+export default function ProcessingOverlay({
+  progress,
+  statusLabel,
+}: {
+  progress: number
+  statusLabel?: string
+}) {
   const clampedProgress = Math.min(100, Math.max(0, progress))
 
   const steps = [
-    { label: 'Uploading images', threshold: 10 },
-    { label: 'Detecting faces with InsightFace', threshold: 25 },
-    { label: 'Mapping husband → male target', threshold: 40 },
-    { label: 'Mapping wife → female target', threshold: 55 },
-    { label: 'Applying skin tone harmonization', threshold: 70 },
-    { label: 'Body proportion calibration', threshold: 80 },
-    { label: 'Lighting harmonization', threshold: 90 },
-    { label: 'Rendering final output', threshold: 95 },
+    { label: 'Normalizing photos & EXIF orientation', threshold: 10 },
+    { label: 'Detecting 478-point facial landmarks', threshold: 25 },
+    { label: 'Aligning husband → male subject', threshold: 45 },
+    { label: 'Aligning wife → female subject', threshold: 62 },
+    { label: 'Applying CIELAB skin tone harmonization', threshold: 72 },
+    { label: 'Calibrating proportions & scene lighting', threshold: 82 },
+    { label: 'Rendering high-resolution output', threshold: 92 },
   ]
 
   const currentStep = steps.filter((s) => clampedProgress >= s.threshold).length
 
   return (
     <div className="flex items-center justify-center min-h-[60vh]">
-      <div className="glass-card p-10 max-w-lg w-full text-center animate-fade-in-up animate-pulse-glow">
+      <div className="glass-card p-8 sm:p-10 max-w-lg w-full text-center animate-fade-in-up animate-pulse-glow">
         {/* Spinner */}
-        <div className="flex justify-center mb-8">
+        <div className="flex justify-center mb-6">
           <div className="relative">
             <div className="spinner" />
             <div
               className="absolute inset-0 rounded-full"
               style={{
-                background: 'radial-gradient(circle, rgba(99,102,241,0.15) 0%, transparent 70%)',
+                background:
+                  'radial-gradient(circle, rgba(99,102,241,0.18) 0%, transparent 70%)',
                 animation: 'pulseGlow 2s ease-in-out infinite',
               }}
             />
@@ -36,10 +42,10 @@ export default function ProcessingOverlay({ progress }: { progress: number }) {
           className="text-2xl font-bold mb-2 bg-gradient-to-r from-[var(--color-uv-start)] via-[var(--color-uv-mid)] to-[var(--color-cyan-mid)] bg-clip-text text-transparent"
           style={{ fontFamily: 'var(--font-display)' }}
         >
-          Processing...
+          Synthesizing Couple...
         </h2>
         <p className="text-sm text-[var(--color-ghost)] mb-6">
-          Antigravity AI is executing the face swap pipeline
+          {statusLabel || 'Antigravity AI is executing the face swap pipeline'}
         </p>
 
         {/* Progress Bar */}
@@ -63,13 +69,13 @@ export default function ProcessingOverlay({ progress }: { progress: number }) {
             const isCurrent = i === currentStep
             return (
               <div
-                key={i}
+                key={step.label}
                 className={`flex items-center gap-3 text-sm transition-all duration-300 ${
                   isActive
                     ? 'text-[var(--color-success)]'
                     : isCurrent
-                    ? 'text-[var(--color-uv-glow)]'
-                    : 'text-[var(--color-ghost)] opacity-40'
+                      ? 'text-[var(--color-uv-glow)]'
+                      : 'text-[var(--color-ghost)] opacity-45'
                 }`}
               >
                 <span className="w-5 text-center">

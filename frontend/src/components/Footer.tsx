@@ -9,8 +9,8 @@ export default function Footer() {
           <Heart className="w-3 h-3 text-[var(--color-plasma-start)] fill-[var(--color-plasma-start)]" />
           by Antigravity AI Core
         </p>
-        <p className="text-xs text-[var(--color-ghost)] opacity-60">
-          InsightFace • OpenCV • Gemini Pro Vision • FastAPI
+        <p className="text-xs text-[var(--color-ghost)] opacity-70 text-center">
+          MediaPipe 478-Landmark AI • CIELAB Skin Transfer • Gemini Vision • On-Device Private Processing
         </p>
       </div>
     </footer>

@@ -1,32 +1,42 @@
-import { Sparkles } from 'lucide-react'
+import { Sparkles, Cpu } from 'lucide-react'
+import type { BackendHealth } from '../types'
 
-export default function Header() {
+interface HeaderProps {
+  backendHealth: BackendHealth
+}
+
+export default function Header({ backendHealth }: HeaderProps) {
+  const statusLabel = backendHealth.available
+    ? `${backendHealth.engine} Connected`
+    : 'Browser AI Ready • Private'
+
   return (
-    <header className="w-full border-b border-[rgba(99,102,241,0.1)]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex items-center justify-between">
+    <header className="w-full border-b border-[rgba(99,102,241,0.12)] bg-[var(--color-void)]/60 backdrop-blur-md sticky top-0 z-40">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-3">
         {/* Logo */}
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--color-uv-start)] to-[var(--color-uv-end)] flex items-center justify-center shadow-lg shadow-[var(--color-uv-start)]/20">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--color-uv-start)] via-[var(--color-uv-mid)] to-[var(--color-plasma-start)] flex items-center justify-center shadow-lg shadow-[var(--color-uv-start)]/20 flex-shrink-0">
             <Sparkles className="w-5 h-5 text-white" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h1
-              className="text-lg font-bold tracking-tight bg-gradient-to-r from-[var(--color-uv-start)] via-[var(--color-uv-mid)] to-[var(--color-cyan-mid)] bg-clip-text text-transparent"
+              className="text-lg font-bold tracking-tight bg-gradient-to-r from-[var(--color-uv-start)] via-[var(--color-uv-mid)] to-[var(--color-cyan-mid)] bg-clip-text text-transparent truncate"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               Antigravity AI
             </h1>
-            <p className="text-xs text-[var(--color-ghost)] -mt-0.5">
+            <p className="text-xs text-[var(--color-ghost)] -mt-0.5 truncate">
               Couple Face Swap Studio
             </p>
           </div>
         </div>
 
-        {/* Version Badge */}
-        <div className="flex items-center gap-3">
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-full bg-[var(--color-glass-light)] text-[var(--color-uv-glow)] border border-[rgba(99,102,241,0.15)]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-success)] animate-pulse" />
-            v4.0 Production
+        {/* Status Badge */}
+        <div className="flex items-center gap-2.5 flex-shrink-0">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <Cpu className="w-3.5 h-3.5 hidden sm:inline" />
+            <span>{statusLabel}</span>
           </span>
         </div>
       </div>

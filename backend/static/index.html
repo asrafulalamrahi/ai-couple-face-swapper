@@ -222,7 +222,7 @@
           <span>Swagger API</span>
         </a>
         <div id="system-status-badge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="system-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
           <span id="system-status-text">Engine Ready</span>
         </div>
       </div>
@@ -1256,9 +1256,6 @@
         }, 400);
 
       } catch (err) {
-        modal.classList.add('hidden');
-        alert('Refinement Error: ' + err.message);
-      }
         modal.classList.add('hidden');
         alert('Refinement Error: ' + err.message);
       }

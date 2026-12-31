@@ -7,8 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview"
-  },w4A
+  },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^0.10.35",
     "lucide-react": "^0.460.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
