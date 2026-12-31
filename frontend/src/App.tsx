@@ -150,7 +150,7 @@ export default function App() {
       gemini_analysis: null,
       engine_mode: item.source === 'backend' ? 'backend' : 'browser',
       execution_metadata: {
-        ai_engine: item.ai_engine || 'Antigravity AI Studio',
+        ai_engine: item.ai_engine || 'CoupleSwap Studio',
         custom_prompt: item.custom_prompt || null,
       },
     })

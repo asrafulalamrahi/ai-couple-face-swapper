@@ -370,7 +370,7 @@ function boxBlurRgba(src: Uint8ClampedArray, w: number, h: number, radius: numbe
 }
 
 /**
- * Applies natural-language prompt stylization matching the Antigravity studio presets.
+ * Applies natural-language prompt stylization matching the studio presets.
  */
 export function applyPromptStylization(
   canvas: HTMLCanvasElement,

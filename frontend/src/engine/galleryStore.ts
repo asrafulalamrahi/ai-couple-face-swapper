@@ -5,7 +5,7 @@
 
 import type { GalleryItem } from '../types'
 
-const DB_NAME = 'antigravity_couple_studio_v1'
+const DB_NAME = 'couple_swap_studio_v1'
 const STORE_NAME = 'gallery_outputs'
 const MAX_ITEMS = 24
 

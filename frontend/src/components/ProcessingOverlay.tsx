@@ -45,7 +45,7 @@ export default function ProcessingOverlay({
           Synthesizing Couple...
         </h2>
         <p className="text-sm text-[var(--color-ghost)] mb-6">
-          {statusLabel || 'Antigravity AI is executing the face swap pipeline'}
+          {statusLabel || 'Executing the AI couple face swap pipeline'}
         </p>
 
         {/* Progress Bar */}

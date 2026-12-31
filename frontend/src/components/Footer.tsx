@@ -7,7 +7,15 @@ export default function Footer() {
         <p className="text-xs text-[var(--color-ghost)] flex items-center gap-1.5">
           Built with
           <Heart className="w-3 h-3 text-[var(--color-plasma-start)] fill-[var(--color-plasma-start)]" />
-          by Antigravity AI Core
+          by{' '}
+          <a
+            href="https://github.com/asrafulalamrahi"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[var(--color-mist)] hover:text-white underline-offset-2 hover:underline transition-colors"
+          >
+            Asraful Alam Rahi
+          </a>
         </p>
         <p className="text-xs text-[var(--color-ghost)] opacity-70 text-center">
           MediaPipe 478-Landmark AI • CIELAB Skin Transfer • Gemini Vision • On-Device Private Processing

@@ -23,10 +23,10 @@ export default function Header({ backendHealth }: HeaderProps) {
               className="text-lg font-bold tracking-tight bg-gradient-to-r from-[var(--color-uv-start)] via-[var(--color-uv-mid)] to-[var(--color-cyan-mid)] bg-clip-text text-transparent truncate"
               style={{ fontFamily: 'var(--font-display)' }}
             >
-              Antigravity AI
+              CoupleSwap Studio
             </h1>
             <p className="text-xs text-[var(--color-ghost)] -mt-0.5 truncate">
-              Couple Face Swap Studio
+              AI Couple Face Swapper
             </p>
           </div>
         </div>

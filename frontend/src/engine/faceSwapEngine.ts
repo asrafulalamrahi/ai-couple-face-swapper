@@ -1,5 +1,5 @@
 /**
- * Antigravity AI — Browser-Native Couple Face Swap Engine (Netlify Ready)
+ * CoupleSwap Studio — Browser-Native Couple Face Swap Engine (Netlify Ready)
  *
  * Uses MediaPipe FaceLandmarker (478 3D facial landmarks) with self-hosted WASM
  * and an automatic pure-Canvas YCbCr skin-cluster fallback so couple face swaps
@@ -684,7 +684,7 @@ export async function executeBrowserCoupleSwap(
 
   onProgress?.(100, 'Complete!')
 
-  const filename = `antigravity_result_${jobId}.jpg`
+  const filename = `couple_swap_${jobId}.jpg`
   const aiEngineLabel = usedMediaPipe
     ? 'MediaPipe 478-Landmark AI + CIELAB Seamless Engine (Browser)'
     : 'Adaptive Canvas Face Aligner + CIELAB Seamless Engine (Browser)'
@@ -693,7 +693,7 @@ export async function executeBrowserCoupleSwap(
     status: 'success',
     job_id: jobId,
     filename,
-    message: 'Antigravity AI successfully executed couple face swap in your browser!',
+    message: 'Couple face swap completed successfully in your browser!',
     download_url: outputDataUrl,
     preview_url: outputDataUrl,
     processing_steps: steps,
@@ -740,7 +740,7 @@ export async function refineBrowserSwapResult(
   )
 
   const newJobId = generateJobId()
-  const newFilename = `antigravity_result_${newJobId}.jpg`
+  const newFilename = `couple_swap_${newJobId}.jpg`
   const outputDataUrl = styledCanvas.toDataURL('image/jpeg', 0.94)
 
   const steps: string[] = [
@@ -767,7 +767,7 @@ export async function refineBrowserSwapResult(
     status: 'success',
     job_id: newJobId,
     filename: newFilename,
-    message: 'Antigravity AI applied prompt-guided refinements!',
+    message: 'Prompt-guided refinements applied successfully!',
     download_url: outputDataUrl,
     preview_url: outputDataUrl,
     processing_steps: steps,

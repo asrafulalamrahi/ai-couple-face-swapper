@@ -194,7 +194,7 @@ export default function ResultPanel({
         <div className="flex flex-wrap gap-3">
           <a
             href={result.download_url}
-            download={result.filename || `antigravity_result_${result.job_id}.jpg`}
+            download={result.filename || `couple_swap_${result.job_id}.jpg`}
             className="btn-primary !py-2.5 !px-5 !text-sm"
           >
             <span className="flex items-center gap-2">
